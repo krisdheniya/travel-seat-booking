@@ -128,3 +128,5 @@ Measured on December 22, 2026 with k6 1.5.0 and the API on the same Docker Deskt
 | Independent seats | 30 | 30 | 0 | 459.60 | 45.85 ms | 48.96 ms |
 
 Both bursts recorded zero failed HTTP requests under the configured expectations. PostgreSQL verified the active reservation counts, matching idempotency records, and the one-active-reservation-per-seat invariant after each run. The measurements describe single bursts on this local setup.
+
+The [extended performance suite](benchmarks/performance.md) adds sustained and mixed traffic, a 10–200-client scaling series, higher contention and idempotency bursts, and a 10,000-request Redis comparison.
