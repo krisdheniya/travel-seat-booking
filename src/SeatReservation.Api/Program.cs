@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SeatReservation.Api.Data;
+using SeatReservation.Api.Infrastructure;
 using SeatReservation.Api.Services;
 
 var migrateAndSeed = args is ["--migrate-and-seed"];
@@ -11,8 +12,15 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ReservationService>();
 builder.Services.AddScoped<TripService>();
+builder.Services.AddSingleton<TripCache>();
+builder.Services.AddScoped<ExpirationService>();
+builder.Services.AddHostedService<ExpirationWorker>();
 builder.Services.AddOptions<ReservationOptions>().BindConfiguration("Reservations")
     .Validate(options => options.HoldTtlSeconds > 0, "Hold TTL must be positive.")
+    .ValidateOnStart();
+builder.Services.AddOptions<ExpirationOptions>().BindConfiguration("Expiration")
+    .Validate(options => options.IntervalSeconds is > 0 and <= 4_294_967, "Expiration interval exceeds timer limits.")
+    .Validate(options => options.BatchSize > 0, "Expiration batch size must be positive.")
     .ValidateOnStart();
 builder.Services.AddDbContextFactory<ReservationDbContext>((services, options) =>
 {

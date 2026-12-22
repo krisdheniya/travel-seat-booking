@@ -2,12 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using SeatReservation.Api.Contracts;
 using SeatReservation.Api.Data;
 using SeatReservation.Api.Domain;
+using SeatReservation.Api.Infrastructure;
 
 namespace SeatReservation.Api.Services;
 
-public sealed class TripService(ReservationDbContext db, TimeProvider clock)
+public sealed class TripService(ReservationDbContext db, TimeProvider clock, TripCache cache)
 {
-    internal async Task<TripResponse[]> SearchAsync(TripSearch search, CancellationToken cancellationToken)
+    internal Task<TripResponse[]> SearchAsync(TripSearch search, CancellationToken cancellationToken) =>
+        cache.GetOrLoadAsync(search, token => QueryTripsAsync(search, token), cancellationToken);
+
+    private async Task<TripResponse[]> QueryTripsAsync(TripSearch search, CancellationToken cancellationToken)
     {
         var trips = db.Trips.AsNoTracking();
         if (search.Origin is not null)
