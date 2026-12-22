@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+**/bin
+**/obj
+**/TestResults
+implementation.md
+tests
+benchmarks
