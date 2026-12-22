@@ -1,11 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 using SeatReservation.Api.Data;
+using SeatReservation.Api.Services;
 
 var migrateAndSeed = args is ["--migrate-and-seed"];
 var builder = WebApplication.CreateBuilder(migrateAndSeed ? [] : args);
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
+builder.Services.AddProblemDetails();
+builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ReservationService>();
+builder.Services.AddScoped<TripService>();
+builder.Services.AddOptions<ReservationOptions>().BindConfiguration("Reservations")
+    .Validate(options => options.HoldTtlSeconds > 0, "Hold TTL must be positive.")
+    .ValidateOnStart();
 builder.Services.AddDbContextFactory<ReservationDbContext>((services, options) =>
 {
     var connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString("Postgres")
@@ -38,6 +46,14 @@ if (migrateAndSeed)
     }
 
     return;
+}
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.MapControllers();
